@@ -50,8 +50,8 @@ interface V2PluginContext {
 }
 
 const descriptions = {
-  review: "Start a read-only Copilot review of staged, unstaged, and untracked workspace changes.",
-  adversarialReview: "Start a read-only adversarial Copilot review that challenges assumptions and seeks subtle risks.",
+  review: "Start a read-only Copilot review of workspace changes, or committed changes against a Git base ref.",
+  adversarialReview: "Start a read-only adversarial Copilot review of workspace or branch changes.",
   task: "Delegate an investigation or focused code fix to Copilot in the current workspace.",
   status: "Show recent Copilot jobs for this workspace, or inspect one job by ID.",
   result: "Read the current output and final result of a Copilot job.",
@@ -100,13 +100,13 @@ function taskMessage(jobId: string, kind: string): string {
 
 function createToolOperations({ directory, worktree }: PluginWorkspace) {
   return {
-    async review(focus: string) {
-      const job = await startJob("review", worktree, directory, focus)
+    async review(focus: string, baseRef?: string) {
+      const job = await startJob("review", worktree, directory, focus, baseRef)
       return taskMessage(job.id, "review")
     },
 
-    async adversarialReview(focus: string) {
-      const job = await startJob("adversarial-review", worktree, directory, focus)
+    async adversarialReview(focus: string, baseRef?: string) {
+      const job = await startJob("adversarial-review", worktree, directory, focus, baseRef)
       return taskMessage(job.id, "adversarial review")
     },
 
@@ -151,9 +151,10 @@ export const CopilotPlugin: Plugin = async ({ directory, worktree }) => {
         description: descriptions.review,
         args: {
           focus: tool.schema.string().optional().describe("Optional review focus"),
+          baseRef: tool.schema.string().optional().describe("Optional Git base ref; reviews committed changes against baseRef...HEAD only"),
         },
-        execute({ focus = "" }) {
-          return operations.review(focus)
+        execute({ focus = "", baseRef }) {
+          return operations.review(focus, baseRef)
         },
       }),
 
@@ -161,9 +162,10 @@ export const CopilotPlugin: Plugin = async ({ directory, worktree }) => {
         description: descriptions.adversarialReview,
         args: {
           focus: tool.schema.string().optional().describe("Optional design choice, risk area, or review focus"),
+          baseRef: tool.schema.string().optional().describe("Optional Git base ref; reviews committed changes against baseRef...HEAD only"),
         },
-        execute({ focus = "" }) {
-          return operations.adversarialReview(focus)
+        execute({ focus = "", baseRef }) {
+          return operations.adversarialReview(focus, baseRef)
         },
       }),
 
@@ -219,13 +221,20 @@ async function setupV2(context: V2PluginContext): Promise<void> {
         type: "object",
         properties: {
           focus: { type: "string", description: "Optional review focus" },
+          baseRef: {
+            type: "string",
+            description: "Optional Git base ref; reviews committed changes against baseRef...HEAD only",
+          },
         },
       },
       options: { codemode: false },
       async execute(input, toolContext) {
         const operations = createToolOperations(getV2Workspace(toolContext))
         return {
-          content: await operations.review(optionalInputString(input, "focus") ?? ""),
+          content: await operations.review(
+            optionalInputString(input, "focus") ?? "",
+            optionalInputString(input, "baseRef"),
+          ),
         }
       },
     })
@@ -240,6 +249,10 @@ async function setupV2(context: V2PluginContext): Promise<void> {
             type: "string",
             description: "Optional design choice, risk area, or review focus",
           },
+          baseRef: {
+            type: "string",
+            description: "Optional Git base ref; reviews committed changes against baseRef...HEAD only",
+          },
         },
       },
       options: { codemode: false },
@@ -248,6 +261,7 @@ async function setupV2(context: V2PluginContext): Promise<void> {
         return {
           content: await operations.adversarialReview(
             optionalInputString(input, "focus") ?? "",
+            optionalInputString(input, "baseRef"),
           ),
         }
       },

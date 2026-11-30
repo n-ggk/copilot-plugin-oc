@@ -5,7 +5,7 @@ import { homedir } from "node:os"
 import { join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import type { JobKind } from "./jobs-types.js"
-import { buildCopilotArgs, createPrompt } from "./copilot.js"
+import { buildCopilotArgs, createPrompt, normalizeBaseRef } from "./copilot.js"
 
 export type JobStatus = "queued" | "running" | "completed" | "failed" | "cancelled"
 export type { JobKind } from "./jobs-types.js"
@@ -27,6 +27,7 @@ interface JobRequest {
   kind: JobKind
   cwd: string
   request: string
+  baseRef?: string
 }
 
 const JOB_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -140,7 +141,9 @@ export async function startJob(
   worktree: string,
   cwd: string,
   request: string,
+  baseRef?: string,
 ): Promise<JobRecord> {
+  const normalizedBaseRef = normalizeBaseRef(baseRef)
   const root = getProjectStateDirectory(worktree)
   const id = randomUUID()
   const directory = jobDirectory(root, id)
@@ -157,7 +160,12 @@ export async function startJob(
   }
 
   await writeRecord(directory, record)
-  const jobRequest: JobRequest = { kind, cwd: projectDirectory, request }
+  const jobRequest: JobRequest = {
+    kind,
+    cwd: projectDirectory,
+    request,
+    ...(normalizedBaseRef ? { baseRef: normalizedBaseRef } : {}),
+  }
   await writeFile(join(directory, "request.json"), JSON.stringify(jobRequest), "utf8")
 
   try {
@@ -309,5 +317,8 @@ export function updateRunnerRecord(
 }
 
 export function buildRunnerArguments(request: JobRequest): string[] {
-  return buildCopilotArgs(request.kind, createPrompt(request.kind, request.cwd, request.request))
+  return buildCopilotArgs(
+    request.kind,
+    createPrompt(request.kind, request.cwd, request.request, request.baseRef),
+  )
 }

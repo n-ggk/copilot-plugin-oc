@@ -23,8 +23,8 @@ OpenCode discovers the plugin entry at `.opencode/plugins/copilot.ts` and the sl
 
 | Command | Purpose |
 | --- | --- |
-| `/copilot-review [focus]` | Review staged, unstaged, and untracked changes; read-only |
-| `/copilot-adversarial-review [focus]` | Challenge design assumptions and identify evidenced subtle risks; read-only |
+| `/copilot-review [--base <ref>] [focus]` | Review workspace changes, or committed changes against `<ref>`; read-only |
+| `/copilot-adversarial-review [--base <ref>] [focus]` | Challenge assumptions in workspace or branch changes; read-only |
 | `/copilot-task <problem>` | Investigate a problem and attempt a focused fix |
 | `/copilot-status [job-id]` | List recent jobs or inspect one job |
 | `/copilot-result <job-id>` | Read current output or the completed result |

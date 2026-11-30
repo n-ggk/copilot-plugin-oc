@@ -8,7 +8,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p plugins/copilot/tsconfig.json",
     "test": "npm run build && node --test tests/*.test.mjs"
   },
   "dependencies": {

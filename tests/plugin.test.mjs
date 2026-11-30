@@ -3,8 +3,8 @@ import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import test from "node:test"
-import CopilotPlugin from "../dist/plugin.js"
-import { getProjectStateDirectory } from "../dist/jobs.js"
+import CopilotPlugin from "../plugins/copilot/dist/plugin.js"
+import { getProjectStateDirectory } from "../plugins/copilot/dist/jobs.js"
 
 test("plugin registers the six slash-command tools", async () => {
   const hooks = await CopilotPlugin.server({
@@ -51,7 +51,9 @@ test("plugin exports V2 registration and retains its V1 server adapter", async (
     )
 
     const status = registered.find(({ name }) => name === "copilot_status")
+    const review = registered.find(({ name }) => name === "copilot_review")
     assert.equal(status.options.codemode, false)
+    assert.equal(review.input.properties.baseRef.type, "string")
     assert.deepEqual(
       await status.execute({}, { directory: worktree }),
       { content: "No Copilot jobs have been started for this workspace." },

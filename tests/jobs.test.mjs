@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { randomUUID } from "node:crypto"
 import { spawn, spawnSync } from "node:child_process"
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import test from "node:test"
@@ -11,7 +11,7 @@ import {
   getProjectStateDirectory,
   readJobOutput,
   startJob,
-} from "../dist/jobs.js"
+} from "../plugins/copilot/dist/jobs.js"
 
 test("background worker failure is persisted and readable by job ID", async () => {
   const worktree = await mkdtemp(join(tmpdir(), "opencode-copilot-worktree-"))
@@ -20,7 +20,14 @@ test("background worker failure is persisted and readable by job ID", async () =
 
   process.env.COPILOT_CLI_PATH = missingCliPath
   try {
-    const started = await startJob("review", worktree, worktree, "")
+    const started = await startJob("review", worktree, worktree, "", "origin/main")
+    const request = JSON.parse(
+      await readFile(
+        join(getProjectStateDirectory(worktree), started.id, "request.json"),
+        "utf8",
+      ),
+    )
+    assert.equal(request.baseRef, "origin/main")
     let completed = null
 
     for (let attempt = 0; attempt < 100; attempt += 1) {

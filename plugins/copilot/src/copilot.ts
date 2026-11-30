@@ -67,16 +67,31 @@ export function buildCopilotArgs(kind: JobKind, prompt: string): string[] {
   return args
 }
 
+export function normalizeBaseRef(baseRef?: string): string | undefined {
+  if (baseRef === undefined) return undefined
+
+  const value = baseRef.trim()
+  if (!/^[A-Za-z0-9][A-Za-z0-9._/~^@{}:-]*$/.test(value)) {
+    throw new Error("Provide a valid Git base ref.")
+  }
+  return value
+}
+
 export function createPrompt(
   kind: JobKind,
   cwd: string,
   request: string,
+  baseRef?: string,
 ): string {
   const workspace = `Work only in the current workspace: ${cwd}.`
 
   if (kind === "review") {
+    const base = normalizeBaseRef(baseRef)
     return [
-      "Review all staged, unstaged, and untracked changes in this repository.",
+      base
+        ? `Review committed changes against base ref ${base}. Inspect the ${base}...HEAD diff.`
+        : "Review all staged, unstaged, and untracked changes in this repository.",
+      base ? "Do not include staged, unstaged, or untracked changes." : "",
       "Inspect relevant surrounding code and report only actionable findings.",
       "For each finding include severity, file and line, evidence, and a concise fix.",
       "Do not edit files, run mutating commands, or make changes.",
@@ -88,8 +103,12 @@ export function createPrompt(
   }
 
   if (kind === "adversarial-review") {
+    const base = normalizeBaseRef(baseRef)
     return [
-      "Perform an adversarial, read-only review of all staged, unstaged, and untracked changes.",
+      base
+        ? `Perform an adversarial, read-only review of committed changes against base ref ${base}. Inspect the ${base}...HEAD diff.`
+        : "Perform an adversarial, read-only review of all staged, unstaged, and untracked changes.",
+      base ? "Do not include staged, unstaged, or untracked changes." : "",
       "Challenge design assumptions and look for subtle correctness, compatibility, security, and operational risks.",
       "Trace important invariants and edge cases through surrounding code; distinguish proven issues from hypotheses.",
       "For each finding include severity, file and line, concrete evidence, why it matters, and a practical mitigation.",

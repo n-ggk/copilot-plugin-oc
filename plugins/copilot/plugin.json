@@ -1,0 +1,6 @@
+{
+  "name": "copilot",
+  "version": "0.1.0",
+  "description": "Use Copilot from OpenCode to review code or delegate tasks.",
+  "entry": "dist/plugin.js"
+}

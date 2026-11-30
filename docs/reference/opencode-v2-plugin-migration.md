@@ -48,9 +48,9 @@ Corroboration from the same run:
 
 ## Where the plugin is wired
 
-- Entry: `.opencode/plugins/copilot.ts` → `export { default } from "../../dist/plugin.js"`.
-- Source: `src/plugin.ts:21` defines `CopilotPlugin` as a function; `src/plugin.ts:100` default-exports it.
-- Built artifact: `dist/plugin.js` (rebuilt by `npm run build`). The entry pulls `dist`, so the fix must be in `src/` and rebuilt.
+- Entry: `.opencode/plugins/copilot.ts` → `export { default } from "../../plugins/copilot/dist/plugin.js"`.
+- Source: `plugins/copilot/src/plugin.ts:21` defines `CopilotPlugin` as a function; `plugins/copilot/src/plugin.ts:100` default-exports it.
+- Built artifact: `plugins/copilot/dist/plugin.js` (rebuilt by `npm run build`). The entry pulls `dist`, so the fix must be in `plugins/copilot/src/` and rebuilt.
 
 ## Version facts
 
@@ -73,7 +73,7 @@ Export the dual-shape object, exactly as the plugins that load successfully do.
 `ponytail.mjs` states it directly: "V2 reads `id` + `setup`, V1 calls `server()`".
 `context-mode/opencode/plugin.js:34907` does `{ id: PLUGIN_ID, server, setup }`.
 
-In `src/plugin.ts`:
+In `plugins/copilot/src/plugin.ts`:
 
 ```ts
 export default {
@@ -108,7 +108,7 @@ The existing tools use the `tool()` helper with zod args; V2 needs JSON Schema
 
 ## Verification
 
-1. Change `src/plugin.ts` to the object default export; rebuild with `npm run build`.
+1. Change `plugins/copilot/src/plugin.ts` to the object default export; rebuild with `npm run build`.
 2. Restart OpenCode and confirm the plugin loads (no `failed to load plugin` for
    `copilot.ts` in `~/.local/share/opencode/log/opencode.log`).
 3. Call one tool (e.g. `copilot_status`) to confirm registration.

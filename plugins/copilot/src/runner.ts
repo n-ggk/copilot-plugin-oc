@@ -15,6 +15,7 @@ interface RunnerRequest {
   kind: JobKind
   cwd: string
   request: string
+  baseRef?: string
 }
 
 function validateRequest(value: unknown): RunnerRequest {
@@ -28,7 +29,8 @@ function validateRequest(value: unknown): RunnerRequest {
       request.kind !== "adversarial-review" &&
       request.kind !== "task") ||
     typeof request.cwd !== "string" ||
-    typeof request.request !== "string"
+    typeof request.request !== "string" ||
+    (request.baseRef !== undefined && typeof request.baseRef !== "string")
   ) {
     throw new Error("Job request has invalid fields.")
   }
